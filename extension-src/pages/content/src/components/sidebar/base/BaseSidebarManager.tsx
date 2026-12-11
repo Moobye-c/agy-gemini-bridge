@@ -101,85 +101,25 @@ export abstract class BaseSidebarManager {
    * @param sidebarWidth Optional width of the sidebar (for collapsed state handling)
    * @param isCollapsed Optional flag indicating if the sidebar is collapsed
    */
-  public setPushContentMode(enabled: boolean, sidebarWidth?: number, isCollapsed?: boolean): void {
-    if (enabled && this._isRouteSuspended) {
-      // A route that must not be pushed (e.g. Gemini Usage) owns the layout while suspended.
-      logMessage('[BaseSidebarManager] Ignoring push mode enable while route-suspended');
-      return;
-    }
+  public setPushContentMode(_enabled: boolean, _sidebarWidth?: number, _isCollapsed?: boolean): void {
+    // Lite build: never shrink or shift host page layout for a right sidebar.
+    this._isPushContentMode = false;
 
-    this._isPushContentMode = enabled;
+    document.documentElement.style.removeProperty('position');
+    document.documentElement.style.removeProperty('margin-right');
+    document.documentElement.style.removeProperty('width');
+    document.documentElement.style.removeProperty('min-height');
+    document.documentElement.style.removeProperty('box-sizing');
+    document.documentElement.style.removeProperty('transform');
 
-    if (enabled) {
-      // Set sidebar width CSS variable
-      const width = isCollapsed ? 56 : sidebarWidth || 320;
-      document.documentElement.style.setProperty('--sidebar-width-mcp', `${width}px`);
-
-      // Apply specific inline styles directly to the HTML element with !important
-      document.documentElement.style.setProperty('position', 'relative', 'important');
-      document.documentElement.style.setProperty('margin-right', `${width}px`, 'important');
-      document.documentElement.style.setProperty('width', `calc(100% - ${width}px)`, 'important');
-      document.documentElement.style.setProperty('min-height', '100vh', 'important');
-      document.documentElement.style.setProperty('box-sizing', 'border-box', 'important');
-
-      // Also apply styles to body for better compatibility with different website layouts
-      document.body.style.setProperty('margin-right', '0', 'important');
-      document.body.style.setProperty('padding-right', '0', 'important');
-      document.body.style.setProperty('box-sizing', 'border-box', 'important');
-      document.body.style.setProperty('max-width', 'none', 'important');
-
-      // Add classes to HTML root for CSS-based layout adjustments
-      document.documentElement.classList.add('push-mode-enabled');
-
-      // Add collapsed state class if needed
-      if (isCollapsed) {
-        document.documentElement.classList.add('sidebar-collapsed');
-      } else {
-        document.documentElement.classList.remove('sidebar-collapsed');
-      }
-
-      // Debug logging to verify styles are applied
-      logMessage(`[BaseSidebarManager] Push mode enabled with width: ${width}px`);
-      logMessage(`[BaseSidebarManager] Applied styles - margin-right: ${document.documentElement.style.marginRight}, width: ${document.documentElement.style.width}`);
-      logMessage(`[BaseSidebarManager] HTML classes: ${document.documentElement.className}`);
-
-      // Check if styles are being overridden
-      const computedStyle = window.getComputedStyle(document.documentElement);
-      logMessage(`[BaseSidebarManager] Computed styles - margin-right: ${computedStyle.marginRight}, width: ${computedStyle.width}`);
-
-      // Also check body styles
-      const bodyComputedStyle = window.getComputedStyle(document.body);
-      logMessage(`[BaseSidebarManager] Body computed styles - margin-right: ${bodyComputedStyle.marginRight}, max-width: ${bodyComputedStyle.maxWidth}`);
-
-      // When push mode is enabled, ensure the sidebar is visible
-      if (!this._isVisible || (this.shadowHost && this.shadowHost.style.display !== 'block')) {
-        logMessage('[BaseSidebarManager] Push mode enabled but sidebar not visible, showing sidebar');
-        // Use a non-async version of show to ensure immediate visibility
-        this.forceVisibility();
-      }
-    } else {
-      // Remove all inline styles when push mode is disabled
-      document.documentElement.style.removeProperty('position');
-      document.documentElement.style.removeProperty('margin-right');
-      document.documentElement.style.removeProperty('width');
-      document.documentElement.style.removeProperty('min-height');
-      document.documentElement.style.removeProperty('box-sizing');
-      document.documentElement.style.removeProperty('transform');
-
-      // Remove body styles
+    if (document.body) {
       document.body.style.removeProperty('margin-right');
       document.body.style.removeProperty('padding-right');
       document.body.style.removeProperty('box-sizing');
       document.body.style.removeProperty('max-width');
-
-      // Remove push mode classes when disabled
-      document.documentElement.classList.remove('push-mode-enabled', 'sidebar-collapsed', 'push-mode-transform');
     }
 
-    // Ensure push mode styles are in the document
-    this.ensurePushModeStyles();
-
-    logMessage(`BaseSidebarManager: Push mode ${enabled ? 'enabled' : 'disabled'}`);
+    document.documentElement.classList.remove('push-mode-enabled', 'sidebar-collapsed', 'push-mode-transform');
   }
 
   /**

@@ -79,7 +79,7 @@ if not exist "%LOGIN_MARKER%" (
 echo [等待] 等待 2 秒后启动独立 Gemini 窗口（自动加载极简版 MCP 扩展）...
 timeout /t 2 /nobreak >nul 2>&1 || ping -n 3 127.0.0.1 >nul
 
-start "" "%CHROME_EXE%" --user-data-dir="%PROFILE_DIR%" --disable-extensions-except="%EXT_DIR%" --load-extension="%EXT_DIR%" --remote-debugging-port=9222 --no-first-run --no-default-browser-check --app=https://gemini.google.com
+start "" "%CHROME_EXE%" --test-type --user-data-dir="%PROFILE_DIR%" --disable-extensions-except="%EXT_DIR%" --load-extension="%EXT_DIR%" --remote-debugging-port=9222 --no-first-run --no-default-browser-check --app=https://gemini.google.com
 
 echo [完成] Gemini Bridge 已启动！如需停止本地 Proxy，请运行 stop-bridge.bat。
 endlocal

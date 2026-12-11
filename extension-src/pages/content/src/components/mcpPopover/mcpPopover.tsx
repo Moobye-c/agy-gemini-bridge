@@ -221,7 +221,7 @@ interface MCPPopoverProps {
   adapterName?: string;
 }
 
-type PanelTab = 'settings' | 'tools' | 'instructions';
+type PanelTab = 'settings' | 'tools';
 
 export const MCPPopover: React.FC<MCPPopoverProps> = ({ toggleStateManager }) => {
   const { t } = useI18n();
@@ -278,8 +278,20 @@ export const MCPPopover: React.FC<MCPPopoverProps> = ({ toggleStateManager }) =>
   }, [availableTools, enabledTools, preferences.promptMode]);
 
   useEffect(() => {
-    setInstructions(computedInstructions || instructionsState.instructions || '');
+    const next = computedInstructions || '';
+    setInstructions(next);
+    if (instructionsState.instructions !== next) {
+      instructionsState.setInstructions(next);
+    }
   }, [computedInstructions]);
+
+  useEffect(() => {
+    if (connectionStatus === 'connected' && availableTools.length === 0) {
+      refreshTools(true).catch(error => {
+        logger.debug('Auto refresh tools on connect failed:', error);
+      });
+    }
+  }, [connectionStatus, availableTools.length, refreshTools]);
 
   useEffect(() => {
     const unsubscribe = instructionsState.subscribe(next => {
@@ -622,9 +634,6 @@ export const MCPPopover: React.FC<MCPPopoverProps> = ({ toggleStateManager }) =>
             <button type="button" style={tabBtnStyle(activeTab === 'tools')} onClick={() => setActiveTab('tools')}>
               工具 ({enabledCount}/{availableTools.length})
             </button>
-            <button type="button" style={tabBtnStyle(activeTab === 'instructions')} onClick={() => setActiveTab('instructions')}>
-              协议原文
-            </button>
           </div>
 
           {/* Tab Body */}
@@ -888,39 +897,6 @@ export const MCPPopover: React.FC<MCPPopoverProps> = ({ toggleStateManager }) =>
                     );
                   })
                 )}
-              </div>
-            )}
-
-            {activeTab === 'instructions' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <pre
-                  style={{
-                    margin: 0,
-                    padding: 10,
-                    borderRadius: 8,
-                    border: `1px solid ${theme.border}`,
-                    background: theme.surface,
-                    color: theme.text,
-                    fontSize: 11,
-                    fontFamily: 'monospace',
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-word',
-                    maxHeight: 280,
-                    overflowY: 'auto',
-                  }}>
-                  {instructions || '暂无可用工具指令（请先连接本地 MCP Proxy 并启用工具）'}
-                </pre>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" className="mcp-lite-btn" style={{ ...actionBtnStyle, flex: 1 }} onClick={handleCopy}>
-                    {copyStatus === 'copied' ? '已复制 ✓' : '复制协议'}
-                  </button>
-                  <button type="button" className="mcp-lite-btn" style={{ ...actionBtnStyle, flex: 1 }} onClick={handleInsert}>
-                    {insertStatus === 'inserted' ? '已插入 ✓' : '直接插入'}
-                  </button>
-                  <button type="button" className="mcp-lite-btn" style={{ ...actionBtnStyle, flex: 1 }} onClick={handleRemind}>
-                    {remindStatus === 'reminded' ? '已插入提醒 ✓' : '规则提醒'}
-                  </button>
-                </div>
               </div>
             )}
           </div>

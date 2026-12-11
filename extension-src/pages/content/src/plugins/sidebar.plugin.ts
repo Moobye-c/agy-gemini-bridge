@@ -57,40 +57,16 @@ export class SidebarPlugin implements AdapterPlugin {
       }
     }
 
-    logger.debug('Activating sidebar plugin...');
+    logger.debug('Activating sidebar plugin (headless/disabled in Lite build)...');
 
-    if (isGeminiUsageLocation()) {
-      // Direct load of Gemini Usage: stay inert, but remember to resume if the SPA navigates to chat.
-      logger.debug(`Skipping sidebar activation on Gemini Usage page: ${pathname}`);
-      this.isSuspendedForUsage = true;
-      this.isShowingSidebar = false;
-      this.isActive = true;
-      return;
-    }
+    this.isSuspendedForUsage = isGeminiUsageLocation();
+    this.isShowingSidebar = false;
+    this.isActive = true;
 
-    this.isSuspendedForUsage = false;
-
-    try {
-      // Initialize sidebar manager for current site
-      await this.initializeSidebarManager();
-
-      // Show sidebar automatically on activation (respects user's last visibility preference)
-      // The showSidebar() method will check stored state and only show if appropriate
-      await this.showSidebar();
-      
-      this.isActive = true;
-      logger.debug('Sidebar plugin activated successfully');
-      
-      // Emit activation event
-      this.context?.eventBus.emit('plugin:activated', {
-        pluginName: this.name,
-        timestamp: Date.now()
-      });
-      
-    } catch (error) {
-      logger.error('Failed to activate:', error);
-      throw error;
-    }
+    this.context?.eventBus.emit('plugin:activated', {
+      pluginName: this.name,
+      timestamp: Date.now(),
+    });
   }
 
   async deactivate(): Promise<void> {
@@ -172,39 +148,8 @@ export class SidebarPlugin implements AdapterPlugin {
    * Show the sidebar (respects user's last visibility preference)
    */
   async showSidebar(): Promise<void> {
-    if (isGeminiUsageLocation()) {
-      this.suspendForUsageRoute();
-      logger.debug('Ignoring sidebar show request on Gemini Usage page');
-      return;
-    }
-
-    // Prevent infinite loops
-    if (this.isShowingSidebar) {
-      this.context?.logger.warn('Sidebar already showing, skipping to prevent loop');
-      return;
-    }
-
-    if (!this.sidebarManager) {
-      await this.initializeSidebarManager();
-    }
-
-    if (this.sidebarManager) {
-      logger.debug('Showing sidebar (respects stored preferences)...');
-
-      // Set flag to prevent loops
-      this.isShowingSidebar = true;
-
-      try {
-        // Show sidebar with tool outputs (this method checks stored state and only shows if appropriate)
-        this.sidebarManager.showWithToolOutputs();
-
-        logger.debug('Sidebar show request completed');
-      } catch (error) {
-        logger.error('Error showing sidebar:', error);
-        this.isShowingSidebar = false; // Reset flag on error
-        throw error;
-      }
-    }
+    // Lite build: right sidebar is removed; configuration lives in bottom-bar MCPPopover.
+    this.isShowingSidebar = false;
   }
 
   /**
@@ -272,47 +217,13 @@ export class SidebarPlugin implements AdapterPlugin {
    * decide whether the sidebar should be visible again.
    */
   private async resumeFromUsageRoute(): Promise<void> {
-    logger.debug('Leaving Gemini Usage route, restoring sidebar if enabled');
-
     this.isSuspendedForUsage = false;
     this.isShowingSidebar = false;
-
-    if (!this.isActive) {
-      return;
-    }
-
-    if (this.sidebarManager) {
-      this.sidebarManager.resumeFromRouteSuspension();
-    }
-
-    await this.initializeSidebarManager();
-    await this.showSidebar();
   }
 
   private async initializeSidebarManager(): Promise<void> {
-    if (this.sidebarManager) {
-      return; // Already initialized
-    }
-
-    try {
-      logger.debug('Initializing sidebar manager...');
-      
-      // Determine site type from current hostname
-      const hostname = window.location.hostname;
-      const siteType = this.determineSiteType(hostname);
-      
-      // Create sidebar manager instance
-      this.sidebarManager = SidebarManager.getInstance(siteType);
-      
-      // Expose sidebar manager globally for backward compatibility
-      (window as any).activeSidebarManager = this.sidebarManager;
-      
-      logger.debug(`Sidebar manager initialized for site type: ${siteType}`);
-      
-    } catch (error) {
-      logger.error('Failed to initialize sidebar manager:', error);
-      throw error;
-    }
+    // Lite build: never instantiate or mount SidebarManager.
+    return;
   }
 
   private determineSiteType(hostname: string): SiteType {

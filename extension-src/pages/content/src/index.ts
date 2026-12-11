@@ -41,59 +41,28 @@ import { isGeminiUsageLocation } from './utils/gemini-usage';
 
 const logger = createLogger('content_script');
 
-function setupSidebarRecovery(): void {
-  // Watch for the case where push mode is enabled but sidebar isn't visible
-  setInterval(() => { // lives as long as the page; no cleanup needed
-    try {
-      // Gemini Usage is not a chat surface; never force the sidebar onto it.
-      if (isGeminiUsageLocation()) return;
+function clearLegacySidebarHostAndMargins(): void {
+  try {
+    document.documentElement.classList.remove('push-mode-enabled', 'sidebar-collapsed', 'push-mode-transform');
+    document.documentElement.style.removeProperty('position');
+    document.documentElement.style.removeProperty('margin-right');
+    document.documentElement.style.removeProperty('width');
+    document.documentElement.style.removeProperty('min-height');
+    document.documentElement.style.removeProperty('box-sizing');
+    document.documentElement.style.removeProperty('transform');
 
-      // Check if there's an active sidebar manager
-      const sidebarManager = (window as any).activeSidebarManager;
-      if (!sidebarManager) return;
-
-      // Get HTML element to check for push-mode-enabled class
-      const htmlElement = document.documentElement;
-
-      // Check if push mode is enabled but host is invisible or missing
-      if (htmlElement.classList.contains('push-mode-enabled')) {
-        const shadowHost = sidebarManager.getShadowHost();
-
-        // If shadow host exists but is not visible, force it
-        if (shadowHost) {
-          if (
-            shadowHost.style.display !== 'block' ||
-            window.getComputedStyle(shadowHost).display === 'none' ||
-            shadowHost.style.opacity !== '1' ||
-            parseFloat(window.getComputedStyle(shadowHost).opacity) < 0.9
-          ) {
-            logMessage('[SidebarRecovery] Detected invisible sidebar with push mode enabled, forcing visibility');
-            shadowHost.style.display = 'block';
-            shadowHost.style.opacity = '1';
-            shadowHost.classList.add('initialized');
-
-            // OPTIMIZATION: Don't force a re-render unless absolutely necessary
-            // The sidebar content should automatically update through React state management
-            logMessage(
-              '[SidebarRecovery] Sidebar visibility restored - skipping re-render to avoid performance issues',
-            );
-            // sidebarManager.refreshContent();
-          }
-        } else {
-          // If shadow host doesn't exist but push mode is enabled,
-          // try to re-initialize the sidebar
-          logMessage('[SidebarRecovery] Push mode enabled but shadow host missing, re-initializing sidebar');
-          sidebarManager.initialize().then(() => {
-            sidebarManager.show();
-          });
-        }
-      }
-    } catch (error) {
-      logger.error('[SidebarRecovery] Error:', error);
+    if (document.body) {
+      document.body.style.removeProperty('margin-right');
+      document.body.style.removeProperty('padding-right');
+      document.body.style.removeProperty('box-sizing');
+      document.body.style.removeProperty('max-width');
     }
-  }, 1000); // Check every second
 
-  logMessage('[SidebarRecovery] Sidebar recovery mechanism set up');
+    document.getElementById('mcp-sidebar-shadow-host')?.remove();
+    document.getElementById('mcp-push-mode-styles')?.remove();
+  } catch (error) {
+    logger.debug('[SidebarCleanup] Failed clearing legacy sidebar styles:', error);
+  }
 }
 
 /**
@@ -107,8 +76,7 @@ function setupSidebarRecovery(): void {
 initializeLogger();
 logMessage('Content script loaded - initializing with Session 10 architecture');
 
-// Add this call right before your existing script loads
-setupSidebarRecovery();
+clearLegacySidebarHostAndMargins();
 
 // Initialize the renderer at the earliest possible moment (styles are injected automatically)
 // This ensures function call blocks are hidden before they can be seen by the user
@@ -391,12 +359,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       },
     });
   } else if (message.command === 'toggleSidebar') {
-    // Use the sidebar plugin events since adapters may not have direct sidebar methods
-    eventBus.emit('sidebar:toggle-requested', {});
+    // Lite build: right sidebar is permanently removed.
+    clearLegacySidebarHostAndMargins();
     sendResponse({ success: true });
   } else if (message.command === 'showSidebarWithToolOutputs') {
-    // Use the sidebar plugin events since adapters may not have direct sidebar methods
-    eventBus.emit('sidebar:show-with-outputs', {});
+    // Lite build: right sidebar is permanently removed.
+    clearLegacySidebarHostAndMargins();
     sendResponse({ success: true });
   } else if (message.command === 'callMcpTool') {
     // Handle MCP tool call requests from popup
@@ -416,8 +384,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({ success: false, error: 'Invalid tool call request' });
     }
   } else if (message.command === 'refreshSidebarContent') {
-    // Use the sidebar plugin events since adapters may not have direct sidebar methods
-    eventBus.emit('sidebar:refresh-content', {});
+    // Lite build: no sidebar mounted; config/tools live in MCPPopover.
     sendResponse({ success: true });
   } else if (message.command === 'setFunctionCallRendering') {
     // Handle toggling function call rendering

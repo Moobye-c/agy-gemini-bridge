@@ -124,46 +124,9 @@ export class SidebarManager extends BaseSidebarManager {
    * Override show method to ensure preferences are loaded before rendering
    * @param syncState - Whether to sync visibility state to Zustand (true for user actions, false for initialization)
    */
-  public async show(syncState: boolean = true): Promise<void> {
-    if (this.isRouteSuspended()) {
-      logMessage('[SidebarManager] Show ignored: suspended for current route');
-      return;
-    }
-
-    // CRITICAL FIX: Always ensure window reference is set before showing
-    if (!window.activeSidebarManager || window.activeSidebarManager !== this) {
-      logMessage('[SidebarManager] Ensuring window.activeSidebarManager reference is set during show()');
-      window.activeSidebarManager = this;
-    }
-
-    // CRITICAL FIX: Always load preferences from Zustand store before showing sidebar
-    logMessage('[SidebarManager] Loading preferences from Zustand store before show()');
-    try {
-      const userPreferences = getZustandPreferences();
-      logMessage(`[SidebarManager] Loaded Zustand preferences for show(): ${JSON.stringify(userPreferences)}`);
-
-      // Set the data-initial-minimized attribute based on loaded preferences
-      await this.initialize(); // Ensure initialized
-      if (this.shadowHost) {
-        const wasMinimized = userPreferences.isMinimized ?? false;
-        this.shadowHost.setAttribute('data-initial-minimized', wasMinimized ? 'true' : 'false');
-        logMessage(`[SidebarManager] Set data-initial-minimized to '${wasMinimized ? 'true' : 'false'}'`);
-      }
-
-      // Only sync visibility state if this is a user-triggered show (not initialization)
-      if (syncState) {
-        this.syncZustandVisibilityState(true);
-        logMessage('[SidebarManager] Synced visibility state to true (user-triggered show)');
-      }
-    } catch (error) {
-      logMessage(
-        `[SidebarManager] Error loading Zustand preferences in show(): ${error instanceof Error ? error.message : String(error)}`,
-      );
-      // Continue with default preferences and let Sidebar component handle it
-    }
-
-    // Now call the parent show method which will render with proper preferences
-    return super.show();
+  public async show(_syncState: boolean = true): Promise<void> {
+    this.setPushContentMode(false);
+    this._isVisible = false;
   }
 
   /**
@@ -181,100 +144,8 @@ export class SidebarManager extends BaseSidebarManager {
    * Show the sidebar with tool outputs - Using Zustand store for preferences
    */
   public showWithToolOutputs(): void {
-    if (this.isRouteSuspended()) {
-      logMessage('[SidebarManager] Show ignored: suspended for current route');
-      return;
-    }
-
-    // CRITICAL FIX: Ensure window reference is set immediately
-    if (!window.activeSidebarManager || window.activeSidebarManager !== this) {
-      logMessage('[SidebarManager] Ensuring window.activeSidebarManager reference is set in showWithToolOutputs()');
-      window.activeSidebarManager = this;
-    }
-
-    // CRITICAL FIX: Prevent multiple simultaneous initializations
-    if (this.isInitializing) {
-      logMessage('[SidebarManager] Already initializing, skipping duplicate call');
-      return;
-    }
-
-    // CRITICAL FIX: Debounce initialization to prevent race conditions
-    if (this.initializationTimeout) {
-      clearTimeout(this.initializationTimeout);
-      this.initializationTimeout = null;
-    }
-
-    this.isInitializing = true;
-
-    // Add delay to ensure host website has fully loaded and won't interfere
-    logMessage('[SidebarManager] Scheduling sidebar initialization with 500ms delay');
-
-    this.initializationTimeout = setTimeout(async () => {
-      try {
-        // The route can change during the delay; never render on a suspended route.
-        if (this.isRouteSuspended()) {
-          logMessage('[SidebarManager] Aborting delayed show: suspended for current route');
-          return;
-        }
-
-        logMessage('[SidebarManager] Starting delayed sidebar initialization');
-
-        // Verify window reference is still set after delay
-        if (!window.activeSidebarManager || window.activeSidebarManager !== this) {
-          logMessage('[SidebarManager] Re-setting window.activeSidebarManager reference after delay');
-          window.activeSidebarManager = this;
-        }
-
-        // Check MCP state and sidebar visibility preference separately
-        const zustandState = JSON.parse(localStorage.getItem('mcp-super-assistant-ui-store') || '{}');
-        const mcpEnabled = zustandState.state?.mcpEnabled ?? true; // Default to enabled for first-time users
-
-        // Check if sidebar visibility state exists in storage
-        // Default to false (hidden) so Gemini stays full-width; MCP runs in the background
-        const sidebarState = zustandState.state?.sidebar;
-        const lastVisibleState = sidebarState && typeof sidebarState.isVisible === 'boolean'
-          ? sidebarState.isVisible
-          : false;
-
-        logMessage(`[SidebarManager] MCP enabled: ${mcpEnabled}, Last visibility state: ${lastVisibleState}, Storage exists: ${!!sidebarState}`);
-
-        if (!mcpEnabled) {
-          // MCP is disabled - don't initialize sidebar at all
-          logMessage('[SidebarManager] MCP is disabled, skipping sidebar initialization');
-          return;
-        }
-
-        // MCP is enabled - always initialize and render sidebar (MCP functionality needs React component)
-        // Just control visibility with CSS
-        logMessage('[SidebarManager] MCP is enabled, initializing sidebar...');
-        await this.initializeCollapsedStateWithErrorHandling();
-
-        // Now control visibility based on user preference
-        if (!lastVisibleState) {
-          // User wants sidebar UI hidden - hide it but keep it functional
-          logMessage('[SidebarManager] Hiding sidebar UI (MCP still active in background)');
-          if (this.shadowHost) {
-            this.shadowHost.style.display = 'none';
-            this.shadowHost.style.opacity = '0';
-            this._isVisible = false;
-          }
-          logMessage('[SidebarManager] Sidebar UI hidden (MCP active in background)');
-        } else {
-          logMessage('[SidebarManager] Sidebar shown successfully with preferences restored');
-        }
-      } catch (error) {
-        logMessage(
-          `[SidebarManager] Error during initialization: ${error instanceof Error ? error.message : String(error)}`,
-        );
-        // Fallback to basic show method with error handling
-        await this.fallbackInitialization();
-      } finally {
-        // Always mark initialization as complete
-        this.isInitializing = false;
-        this.isFirstLoad = false;
-        this.initializationTimeout = null;
-      }
-    }, 500);
+    this.setPushContentMode(false);
+    this._isVisible = false;
   }
 
   /**

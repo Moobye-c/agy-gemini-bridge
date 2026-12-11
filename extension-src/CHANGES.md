@@ -21,5 +21,6 @@ Based on [andrewngcanton-gif/MCP-SuperAssistant-G](https://github.com/andrewngca
    - Fixed `GeminiAdapter.createToggleStateManager()` to accurately sync `autoInsert`, `autoSubmit`, and `autoExecute` with `ui.store`.
 
 4. **Minimal Gemini UI (`pages/content/src/components/mcpPopover/mcpPopover.tsx`, `pages/content/src/components/sidebar/Sidebar.tsx`, `pages/content/src/components/sidebar/Instructions/InstructionManager.tsx`)**
-   - Replaced the toolbar button + hover menu with a compact `MCP` status badge (green/amber/red dot) that opens a streamlined「高级设置」panel containing automation toggles/delays, tool checkboxes, SSE connection settings, protocol preview, and manual「规则提醒」.
-   - Removed the WebCodex RTK panel, custom-instructions edit/import/export block, and consent banner.
+   - Replaced the toolbar button + hover menu with a compact `MCP` status badge (green/amber/red dot) that opens a streamlined「高级设置」panel containing automation toggles/delays, tool checkboxes, SSE connection settings, and manual quick actions（「规则提醒」「手动直接插入」「复制协议」）.
+   - Removed the WebCodex RTK panel, custom-instructions edit/import/export block, consent banner, and the「协议原文」tab from the popover.
+   - Completely disabled right sidebar mounting/rendering and host page push-content margins (`plugins/sidebar.plugin.ts`, `components/sidebar/SidebarManager.tsx`, `components/sidebar/base/BaseSidebarManager.tsx`, `pages/content/src/index.ts`), consolidating all controls into the bottom composer `MCP` badge popover.
