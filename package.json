@@ -1,0 +1,20 @@
+{
+  "name": "agy-gemini-bridge",
+  "version": "1.0.0",
+  "description": "Minimal portable Windows bridge connecting Gemini Web (Chrome App) to local directories via MCP SuperAssistant Proxy.",
+  "private": true,
+  "scripts": {
+    "proxy": "mcp-superassistant-proxy --config mcp-config.json --port 3006"
+  },
+  "keywords": [
+    "gemini",
+    "mcp",
+    "bridge",
+    "filesystem"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/server-filesystem": "2.4.3",
+    "@srbhptl39/mcp-superassistant-proxy": "0.1.9"
+  }
+}

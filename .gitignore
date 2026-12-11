@@ -1,0 +1,15 @@
+node_modules/
+extension-src/node_modules/
+extension-src/.turbo/
+extension-src/.env
+browser/
+chrome-profile/
+mcp-config.json
+*.log
+*.zip
+dist/
+
+# Built-in ready-to-load lite extension must stay tracked in Git
+!extension/
+!extension/mcp-superassistant-lite/
+!extension/mcp-superassistant-lite/**
